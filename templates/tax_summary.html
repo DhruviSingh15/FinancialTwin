@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Tax Summary - Financial Twin{% endblock %}
+{% block content %}
+<div class="container mt-4">
+  <h2><i class="bi bi-receipt-cutoff"></i> Tax-Deductible Summary</h2>
+  <form method="GET" class="row g-3 mb-4">
+    <div class="col-md-3">
+      <label for="start_date" class="form-label">From</label>
+      <input type="date" class="form-control" id="start_date" name="start_date" value="{{ start_date }}">
+    </div>
+    <div class="col-md-3">
+      <label for="end_date" class="form-label">To</label>
+      <input type="date" class="form-control" id="end_date" name="end_date" value="{{ end_date }}">
+    </div>
+    <div class="col-md-3 align-self-end">
+      <button type="submit" class="btn btn-outline-primary">Filter</button>
+    </div>
+    <div class="col-md-3 align-self-end text-end">
+      <a href="/export/tax-deductible?start_date={{ start_date }}&end_date={{ end_date }}" class="btn btn-outline-success">
+        <i class="bi bi-download"></i> Export as CSV
+      </a>
+    </div>
+  </form>
+  <div class="card mb-4">
+    <div class="card-body">
+      <h5 class="card-title">Total Tax-Deductible Expenses</h5>
+      <h3 class="text-danger">{{ currency_symbol }}{{ "%.2f"|format(total_tax_deductible) }}</h3>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-bordered">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Description</th>
+          <th>Category</th>
+          <th>Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for tx in transactions %}
+        <tr>
+          <td>{{ tx.date.strftime('%Y-%m-%d') }}</td>
+          <td>{{ tx.description }}</td>
+          <td>{{ tx.category }}</td>
+          <td>{{ currency_symbol }}{{ '%.2f'|format(tx.amount) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center text-muted">No tax-deductible transactions found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %} 

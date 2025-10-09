@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Receipts - Financial Twin{% endblock %}
+{% block content %}
+<div class="container mt-4">
+  <h2><i class="bi bi-receipt"></i> Receipts</h2>
+  <form method="POST" action="/upload-receipt" enctype="multipart/form-data" class="mb-4 card p-3 shadow-sm" style="max-width: 500px;">
+    <div class="mb-3">
+      <label for="receipt_file" class="form-label">Upload Receipt Image</label>
+      <input type="file" class="form-control" id="receipt_file" name="receipt_file" accept="image/*" required>
+    </div>
+    <button type="submit" class="btn btn-primary">Upload & Scan</button>
+  </form>
+  <h4 class="mt-5">Uploaded Receipts</h4>
+  <div class="table-responsive">
+    <table class="table table-bordered">
+      <thead>
+        <tr>
+          <th>Filename</th>
+          <th>Amount</th>
+          <th>Merchant</th>
+          <th>Date</th>
+          <th>OCR Text</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for receipt in receipts %}
+        <tr>
+          <td>{{ receipt.original_filename }}</td>
+          <td>{{ currency_symbol }}{{ '%.2f'|format(receipt.amount or 0) }}</td>
+          <td>{{ receipt.merchant or '-' }}</td>
+          <td>{{ receipt.date.strftime('%Y-%m-%d') if receipt.date else '-' }}</td>
+          <td style="max-width: 300px; white-space: pre-wrap;">{{ receipt.ocr_text or '-' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted">No receipts uploaded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %} 

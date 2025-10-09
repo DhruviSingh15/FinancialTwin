@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Profile - Financial Twin{% endblock %}
+
+{% block content %}
+<div class="container mt-4" style="max-width: 600px;">
+    <h2 class="mb-4"><i class="bi bi-person"></i> My Profile</h2>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+    <form method="POST" class="card p-4 shadow-sm">
+        <div class="mb-3">
+            <label for="first_name" class="form-label">First Name</label>
+            <input type="text" class="form-control" id="first_name" name="first_name" value="{{ user.first_name or '' }}">
+        </div>
+        <div class="mb-3">
+            <label for="last_name" class="form-label">Last Name</label>
+            <input type="text" class="form-control" id="last_name" name="last_name" value="{{ user.last_name or '' }}">
+        </div>
+        <div class="mb-3">
+            <label for="email" class="form-label">Email</label>
+            <input type="email" class="form-control" id="email" name="email" value="{{ user.email or '' }}" required>
+        </div>
+        <div class="mb-3">
+            <label for="age" class="form-label">Age</label>
+            <input type="number" class="form-control" id="age" name="age" value="{{ user.age or '' }}" min="0">
+        </div>
+        <div class="mb-3">
+            <label for="income" class="form-label">Monthly Income</label>
+            <input type="number" class="form-control" id="income" name="income" value="{{ user.income or '' }}" min="0" step="0.01">
+        </div>
+        <div class="mb-3">
+            <label for="currency" class="form-label">Preferred Currency</label>
+            <select class="form-select" id="currency" name="currency">
+                <option value="USD" {% if user.currency == 'USD' %}selected{% endif %}>USD ($)</option>
+                <option value="EUR" {% if user.currency == 'EUR' %}selected{% endif %}>EUR (€)</option>
+                <option value="INR" {% if user.currency == 'INR' %}selected{% endif %}>INR (₹)</option>
+                <option value="GBP" {% if user.currency == 'GBP' %}selected{% endif %}>GBP (£)</option>
+                <option value="JPY" {% if user.currency == 'JPY' %}selected{% endif %}>JPY (¥)</option>
+                <option value="AUD" {% if user.currency == 'AUD' %}selected{% endif %}>AUD (A$)</option>
+                <option value="CAD" {% if user.currency == 'CAD' %}selected{% endif %}>CAD (C$)</option>
+                <option value="SGD" {% if user.currency == 'SGD' %}selected{% endif %}>SGD (S$)</option>
+                <option value="CNY" {% if user.currency == 'CNY' %}selected{% endif %}>CNY (¥)</option>
+                <option value="ZAR" {% if user.currency == 'ZAR' %}selected{% endif %}>ZAR (R)</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Update Profile</button>
+    </form>
+</div>
+{% endblock %} 

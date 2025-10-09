@@ -1,0 +1,564 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - Financial Twin{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0"><i class="bi bi-file-earmark-text"></i> Financial Reports</h1>
+            <p class="text-muted">Comprehensive financial analysis and insights</p>
+        </div>
+        <div class="btn-group">
+            <button class="btn btn-outline-primary" onclick="generateMonthlyReport()">
+                <i class="bi bi-download"></i> Download Monthly Report
+            </button>
+            <button class="btn btn-outline-success" onclick="generateInsights()">
+                <i class="bi bi-lightbulb"></i> Get Insights
+            </button>
+        </div>
+    </div>
+
+    <!-- Report Period Selector -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <form method="GET" class="d-flex gap-2">
+                <select class="form-select" name="period" onchange="this.form.submit()">
+                    <option value="current_month" {% if period == 'current_month' %}selected{% endif %}>Current Month</option>
+                    <option value="last_month" {% if period == 'last_month' %}selected{% endif %}>Last Month</option>
+                    <option value="last_3_months" {% if period == 'last_3_months' %}selected{% endif %}>Last 3 Months</option>
+                    <option value="last_6_months" {% if period == 'last_6_months' %}selected{% endif %}>Last 6 Months</option>
+                    <option value="this_year" {% if period == 'this_year' %}selected{% endif %}>This Year</option>
+                </select>
+                <button type="submit" class="btn btn-outline-secondary">Generate Report</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Financial Health Score -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <div class="position-relative d-inline-block">
+                            <canvas id="healthScoreChart" width="120" height="120" data-score="{{ health_score|default(0) }}"></canvas>
+                            <div class="position-absolute top-50 start-50 translate-middle">
+                                <h3 class="mb-0" id="healthScoreValue">{{ "%.0f"|format(health_score) }}</h3>
+                                <small class="text-muted">Score</small>
+                            </div>
+                        </div>
+                    </div>
+                    <h5 class="card-title">Financial Health Score</h5>
+                    <p class="card-text text-muted">{{ health_insight }}</p>
+                    <span class="badge {% if health_score >= 80 %}bg-success{% elif health_score >= 60 %}bg-warning{% else %}bg-danger{% endif %}">
+                        {{ health_level|title }}
+                    </span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Key Insights</h5>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="flex-shrink-0">
+                                    <i class="bi bi-arrow-up-circle text-success fs-4"></i>
+                                </div>
+                                <div class="flex-grow-1 ms-3">
+                                    <h6 class="mb-1">Total Income</h6>
+                                    <p class="mb-0 text-success">{{ currency_symbol }}{{ "%.0f"|format(summary.total_income) }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="flex-shrink-0">
+                                    <i class="bi bi-arrow-down-circle text-danger fs-4"></i>
+                                </div>
+                                <div class="flex-grow-1 ms-3">
+                                    <h6 class="mb-1">Total Expenses</h6>
+                                    <p class="mb-0 text-danger">{{ currency_symbol }}{{ "%.0f"|format(summary.total_expenses) }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="flex-shrink-0">
+                                    <i class="bi bi-piggy-bank text-info fs-4"></i>
+                                </div>
+                                <div class="flex-grow-1 ms-3">
+                                    <h6 class="mb-1">Net Savings</h6>
+                                    <p class="mb-0 {% if summary.net_savings >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                        {{ currency_symbol }}{{ "%.0f"|format(summary.net_savings) }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="flex-shrink-0">
+                                    <i class="bi bi-percent text-warning fs-4"></i>
+                                </div>
+                                <div class="flex-grow-1 ms-3">
+                                    <h6 class="mb-1">Savings Rate</h6>
+                                    <p class="mb-0 text-warning">{{ "%.1f"|format(summary.savings_rate) }}%</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Test Chart -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Test Chart (Debug)</h5>
+                    <canvas id="testChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Spending by Category</h5>
+                    <canvas id="categoryChart" height="300" 
+                            data-categories="{{ category_data|tojson|safe if category_data else '{}' }}"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Monthly Trends</h5>
+                    <canvas id="trendsChart" height="300"
+                            data-trends="{{ trends_data|tojson|safe if trends_data else '{}' }}"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Spending Categories -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Top Spending Categories</h5>
+                </div>
+                <div class="card-body">
+                    {% if top_categories %}
+                        {% for category in top_categories %}
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <h6 class="mb-1">{{ category.name }}</h6>
+                                <small class="text-muted">{{ category.count }} transactions</small>
+                            </div>
+                            <div class="text-end">
+                                <strong>{{ currency_symbol }}{{ "%.0f"|format(category.amount) }}</strong>
+                                <br>
+                                <small class="text-muted">{{ "%.1f"|format(category.percentage) }}%</small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center">No spending data available</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Recent Large Transactions</h5>
+                </div>
+                <div class="card-body">
+                    {% if large_transactions %}
+                        {% for transaction in large_transactions %}
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <h6 class="mb-1">{{ transaction.description }}</h6>
+                                <small class="text-muted">{{ transaction.category }} • {{ transaction.date.strftime('%b %d, %Y') }}</small>
+                            </div>
+                            <div class="text-end">
+                                <strong class="text-danger">{{ currency_symbol }}{{ "%.0f"|format(transaction.amount) }}</strong>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center">No large transactions found</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Budget Performance -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="card-title mb-0">Budget Performance</h5>
+        </div>
+        <div class="card-body">
+            {% if budget_performance %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Budget</th>
+                                <th>Spent</th>
+                                <th>Remaining</th>
+                                <th>Progress</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for budget in budget_performance %}
+                            <tr>
+                                <td>{{ budget.category }}</td>
+                                <td>{{ currency_symbol }}{{ "%.0f"|format(budget.amount) }}</td>
+                                <td>{{ currency_symbol }}{{ "%.0f"|format(budget.spent) }}</td>
+                                <td class="{% if budget.remaining < 0 %}text-danger{% endif %}">
+                                    {{ currency_symbol }}{{ "%.0f"|format(budget.remaining) }}
+                                </td>
+                                <td>
+                                    <div class="progress" style="height: 6px;">
+                                        <div class="progress-bar {% if budget.progress_percentage > 100 %}bg-danger{% elif budget.progress_percentage > 80 %}bg-warning{% else %}bg-success{% endif %}" 
+                                             style="width: {{ min(budget.progress_percentage, 100) }}%">
+                                        </div>
+                                    </div>
+                                    <small>{{ "%.1f"|format(budget.progress_percentage) }}%</small>
+                                </td>
+                                <td>
+                                    <span class="badge {% if budget.progress_percentage > 100 %}bg-danger{% elif budget.progress_percentage > 80 %}bg-warning{% else %}bg-success{% endif %}">
+                                        {% if budget.progress_percentage > 100 %}Over Budget
+                                        {% elif budget.progress_percentage > 80 %}Warning
+                                        {% else %}On Track{% endif %}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted text-center">No budget data available for this period</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Loading Modal -->
+<div class="modal fade" id="loadingModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-body text-center">
+                <div class="spinner-border text-primary mb-3" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <h6>Generating Report...</h6>
+                <p class="text-muted mb-0">Please wait while we prepare your report</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+console.log('Reports page JavaScript loaded');
+console.log('Chart.js available:', typeof Chart !== 'undefined');
+
+// Test Chart - Simple bar chart to verify Chart.js is working
+const testCtx = document.getElementById('testChart');
+if (testCtx) {
+    try {
+        new Chart(testCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Test'],
+                datasets: [{
+                    label: 'Test Data',
+                    data: [10],
+                    backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+        console.log('Test chart created successfully');
+    } catch (error) {
+        console.error('Error creating test chart:', error);
+    }
+}
+
+// Health Score Chart
+const healthScoreCtx = document.getElementById('healthScoreChart');
+console.log('Health Score Canvas:', healthScoreCtx);
+if (healthScoreCtx) {
+    console.log('Health Score dataset:', healthScoreCtx.dataset);
+    const score = parseFloat(healthScoreCtx.dataset.score) || 0;
+    console.log('Health Score:', score);
+    const color = score >= 80 ? '#198754' : score >= 60 ? '#ffc107' : '#dc3545';
+    
+    try {
+        new Chart(healthScoreCtx, {
+            type: 'doughnut',
+            data: {
+                datasets: [{
+                    data: [score, 100 - score],
+                    backgroundColor: [color, '#f8f9fa'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        enabled: false
+                    }
+                }
+            }
+        });
+        console.log('Health Score Chart created successfully');
+    } catch (error) {
+        console.error('Error creating Health Score Chart:', error);
+    }
+}
+
+// Category Chart
+const categoryCtx = document.getElementById('categoryChart');
+console.log('Category Canvas:', categoryCtx);
+if (categoryCtx) {
+    console.log('Category dataset:', categoryCtx.dataset);
+    try {
+        const categoryData = JSON.parse(categoryCtx.dataset.categories || '{"labels": [], "values": []}');
+        console.log('Category Data:', categoryData);
+        
+        if (categoryData.labels && categoryData.labels.length > 0) {
+            new Chart(categoryCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: categoryData.labels,
+                    datasets: [{
+                        data: categoryData.values,
+                        backgroundColor: [
+                            '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', 
+                            '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                        }
+                    }
+                }
+            });
+            console.log('Category Chart created successfully');
+        } else {
+            console.log('No category data available, showing fallback');
+            // Show "No data" message
+            categoryCtx.style.display = 'none';
+            const noDataDiv = document.createElement('div');
+            noDataDiv.className = 'text-center text-muted py-4';
+            noDataDiv.innerHTML = '<i class="bi bi-bar-chart fs-1"></i><br><p>No spending data available</p>';
+            categoryCtx.parentNode.appendChild(noDataDiv);
+        }
+    } catch (error) {
+        console.error('Error creating Category Chart:', error);
+    }
+}
+
+// Trends Chart
+const trendsCtx = document.getElementById('trendsChart');
+console.log('Trends Canvas:', trendsCtx);
+if (trendsCtx) {
+    console.log('Trends dataset:', trendsCtx.dataset);
+    try {
+        const trendsData = JSON.parse(trendsCtx.dataset.trends || '{"labels": [], "income": [], "expenses": []}');
+        console.log('Trends Data:', trendsData);
+        
+        if (trendsData.labels && trendsData.labels.length > 0) {
+            new Chart(trendsCtx, {
+                type: 'line',
+                data: {
+                    labels: trendsData.labels,
+                    datasets: [{
+                        label: 'Income',
+                        data: trendsData.income,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4
+                    }, {
+                        label: 'Expenses',
+                        data: trendsData.expenses,
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '₹' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            console.log('Trends Chart created successfully');
+        } else {
+            console.log('No trends data available, showing fallback');
+            // Show "No data" message
+            trendsCtx.style.display = 'none';
+            const noDataDiv = document.createElement('div');
+            noDataDiv.className = 'text-center text-muted py-4';
+            noDataDiv.innerHTML = '<i class="bi bi-graph-up fs-1"></i><br><p>No trend data available</p>';
+            trendsCtx.parentNode.appendChild(noDataDiv);
+        }
+    } catch (error) {
+        console.error('Error creating Trends Chart:', error);
+    }
+}
+
+// Generate Monthly Report
+function generateMonthlyReport() {
+    const loadingModal = new bootstrap.Modal(document.getElementById('loadingModal'));
+    loadingModal.show();
+    
+    // Use web endpoint instead of API endpoint
+    window.location.href = '/download-report';
+    
+    // Hide loading modal after a short delay
+    setTimeout(() => {
+        loadingModal.hide();
+    }, 2000);
+}
+
+// Generate Insights
+function generateInsights() {
+    const loadingModal = new bootstrap.Modal(document.getElementById('loadingModal'));
+    loadingModal.show();
+    
+    fetch('/get-insights', {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        loadingModal.hide();
+        if (data.success) {
+            // Display insights in a modal
+            showInsightsModal(data.insights, data.health_score);
+        } else {
+            alert('Error generating insights: ' + (data.error || 'Unknown error'));
+        }
+    })
+    .catch(error => {
+        console.error('Error generating insights:', error);
+        alert('Error generating insights. Please try again.');
+        loadingModal.hide();
+    });
+}
+
+// Show insights modal
+function showInsightsModal(insights, healthScore) {
+    const modalHtml = `
+        <div class="modal fade" id="insightsModal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="bi bi-lightbulb"></i> Financial Insights</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-body text-center">
+                                        <h6 class="card-title">Financial Health Score</h6>
+                                        <h3 class="text-${healthScore >= 80 ? 'success' : healthScore >= 60 ? 'warning' : 'danger'}">${healthScore}</h3>
+                                        <small class="text-muted">out of 100</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h6 class="card-title">Key Insights</h6>
+                                        <ul class="list-unstyled mb-0">
+                                            ${insights.map(insight => `<li class="mb-2"><i class="bi bi-check-circle text-success me-2"></i>${insight}</li>`).join('')}
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Remove existing modal if any
+    const existingModal = document.getElementById('insightsModal');
+    if (existingModal) {
+        existingModal.remove();
+    }
+    
+    // Add new modal to body
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('insightsModal'));
+    modal.show();
+}
+</script>
+{% endblock %} 

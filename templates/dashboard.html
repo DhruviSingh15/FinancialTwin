@@ -1,0 +1,674 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Financial Twin{% endblock %}
+
+{% block content %}
+<!-- Floating Add Transaction Button -->
+<button class="btn btn-primary shadow-lg position-fixed" style="bottom: 2rem; right: 2rem; z-index: 1050; border-radius: 50%; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; font-size: 2rem;" data-bs-toggle="modal" data-bs-target="#addTransactionModal" title="Add Transaction">
+    <i class="bi bi-plus"></i>
+</button>
+
+<!-- Page Header -->
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+        <h1 class="h3 mb-0 text-gradient">Financial Dashboard</h1>
+        <p class="text-muted">Welcome back, {{ session.get('username', 'User') }}! Here's your financial overview.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('budgets_page') }}" class="btn btn-outline-primary"><i class="bi bi-wallet2"></i> Budgets</a>
+        <a href="{{ url_for('reports_page') }}" class="btn btn-outline-primary"><i class="bi bi-bar-chart"></i> Reports</a>
+        <a href="{{ url_for('goals_page') }}" class="btn btn-outline-primary"><i class="bi bi-flag"></i> Goals</a>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-xl-3 col-md-6">
+        <div class="dashboard-card income animate__animated animate__fadeInUp" style="background: var(--gradient-success); color: #fff; position: relative; overflow: hidden;">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="small">Total Income</div>
+                    <div class="h3 mb-0 fw-bold">₹{{ "{:,.0f}".format(dashboard_data.income) }}</div>
+                </div>
+                <div>
+                    <i class="bi bi-arrow-up-circle fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="dashboard-card expense animate__animated animate__fadeInUp" style="background: var(--gradient-danger); color: #fff; position: relative; overflow: hidden;">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="small">Total Expenses</div>
+                    <div class="h3 mb-0 fw-bold">₹{{ "{:,.0f}".format(dashboard_data.expenses) }}</div>
+                </div>
+                <div>
+                    <i class="bi bi-arrow-down-circle fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="dashboard-card savings animate__animated animate__fadeInUp" style="background: var(--gradient-primary); color: #fff; position: relative; overflow: hidden;">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="small">Total Savings</div>
+                    <div class="h3 mb-0 fw-bold">₹{{ "{:,.0f}".format(dashboard_data.savings) }}</div>
+                </div>
+                <div>
+                    <i class="bi bi-piggy-bank fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="dashboard-card rate animate__animated animate__fadeInUp" style="background: var(--gradient-warning); color: #fff; position: relative; overflow: hidden;">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="small">Savings Rate</div>
+                    <div class="h3 mb-0 fw-bold">{{ "{:.1f}%".format(dashboard_data.savings_rate) }}</div>
+                </div>
+                <div>
+                    <i class="bi bi-percent fs-1"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Health Score and Insights -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-4">
+        <div class="card h-100 animate__animated animate__fadeInLeft" style="position: relative; overflow: visible;">
+            <div class="card-header d-flex align-items-center gap-2" style="background: var(--gradient-primary); color: #fff;">
+                <i class="bi bi-heart-pulse fs-4"></i>
+                <h5 class="mb-0">Financial Health</h5>
+            </div>
+            <div class="card-body text-center">
+                <div class="position-relative d-inline-block mb-2">
+                    <svg width="90" height="90">
+                        <circle cx="45" cy="45" r="40" stroke="#e0eafc" stroke-width="8" fill="none"/>
+                        <circle cx="45" cy="45" r="40" stroke="#3A8DFF" stroke-width="8" fill="none" stroke-dasharray="251.2" stroke-dashoffset="{{ 251.2 - (health_score.score/100)*251.2 }}" style="transition: stroke-dashoffset 1s;"/>
+                    </svg>
+                    <div class="position-absolute top-50 start-50 translate-middle">
+                        <span class="fs-2 fw-bold">{{ health_score.score }}</span>
+                    </div>
+                </div>
+                <div class="health-score-level mb-2">{{ health_score.level.title() }}</div>
+                <p class="mb-0">{{ health_score.insight }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card h-100 animate__animated animate__fadeInRight">
+            <div class="card-header d-flex align-items-center gap-2" style="background: var(--gradient-primary); color: #fff;">
+                <i class="bi bi-lightbulb fs-4"></i>
+                <h5 class="mb-0">Insights & Alerts</h5>
+            </div>
+            <div class="card-body">
+                {% if insights %}
+                    <div class="row g-2">
+                        {% for insight in insights %}
+                        <div class="col-md-6 mb-2">
+                            <div class="alert alert-{{ 'warning' if insight.type == 'warning' else 'info' }} mb-0 d-flex align-items-center gap-2">
+                                <i class="bi bi-{{ 'exclamation-triangle' if insight.type == 'warning' else 'info-circle' }}"></i>
+                                <span>{{ insight.message }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted text-center">No insights to display at the moment.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="row">
+    <div class="col-lg-8 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-graph-up"></i> Spending Trends</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="spendingTrendsChart" 
+                            data-income="{{ dashboard_data.income }}" 
+                            data-expenses="{{ dashboard_data.expenses }}"
+                            data-trends="{{ trends_data|tojson|safe if trends_data else '{}' }}"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-pie-chart"></i> Expense Categories</h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="categoryChart" 
+                            data-categories="{{ category_data|tojson|safe if category_data else '{}' }}"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Transactions -->
+<div class="row">
+    <div class="col-12">
+        <div class="card animate__animated animate__fadeInUp">
+            <div class="card-header d-flex justify-content-between align-items-center" style="background: var(--gradient-primary); color: #fff; border-radius: 1.25rem 1.25rem 0 0;">
+                <h5 class="mb-0"><i class="bi bi-clock-history"></i> Recent Transactions</h5>
+                <a href="{{ url_for('transactions_page') }}" class="btn btn-outline-light btn-sm">
+                    View All
+                </a>
+            </div>
+            <div class="card-body">
+                {% if recent_transactions %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle" style="border-radius: 1rem; overflow: hidden;">
+                            <thead style="background: var(--gradient-primary); color: #fff;">
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Description</th>
+                                    <th>Category</th>
+                                    <th>Amount</th>
+                                    <th>Type</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for transaction in recent_transactions %}
+                                <tr style="transition: background 0.2s;">
+                                    <td>{{ transaction.date.strftime('%Y-%m-%d') }}</td>
+                                    <td>{{ transaction.description }}</td>
+                                    <td>
+                                        <span class="badge bg-primary px-3 py-2" style="font-size: 1em; border-radius: 1rem;">{{ transaction.category }}</span>
+                                    </td>
+                                    <td class="fw-bold {{ 'text-success' if transaction.transaction_type == 'income' else 'text-danger' }}">
+                                        <i class="bi {{ 'bi-arrow-up-circle' if transaction.transaction_type == 'income' else 'bi-arrow-down-circle' }} me-1"></i>
+                                        {{ '+' if transaction.transaction_type == 'income' else '-' }}₹{{ "{:,.0f}".format(transaction.amount) }}
+                                    </td>
+                                    <td>
+                                        <span class="badge {{ 'bg-success' if transaction.transaction_type == 'income' else 'bg-danger' }} px-3 py-2" style="font-size: 1em; border-radius: 1rem;">
+                                            <i class="bi {{ 'bi-cash-coin' if transaction.transaction_type == 'income' else 'bi-cash-stack' }} me-1"></i>
+                                            {{ transaction.transaction_type.title() }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted text-center">No recent transactions to display.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Financial Calendar Integration -->
+<div class="row">
+    <div class="col-lg-8 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center" style="background: var(--gradient-warning); color: #fff;">
+                <h5 class="mb-0"><i class="bi bi-calendar-event"></i> Financial Calendar</h5>
+                <a href="{{ url_for('calendar_page') }}" class="btn btn-outline-light btn-sm">
+                    <i class="bi bi-calendar-week"></i> Full Calendar
+                </a>
+            </div>
+            <div class="card-body">
+                <div id="dashboardCalendar" style="height: 400px;"></div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center" style="background: var(--gradient-danger); color: #fff;">
+                <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Upcoming Bills</h5>
+                <button class="btn btn-outline-light btn-sm" onclick="refreshBills()">
+                    <i class="bi bi-arrow-clockwise"></i> Refresh
+                </button>
+            </div>
+            <div class="card-body">
+                <div id="upcomingBills">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Transaction Modal -->
+<div class="modal fade" id="addTransactionModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Add Transaction</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="transactionForm" method="POST" action="{{ url_for('add_transaction_web') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description *</label>
+                        <input type="text" class="form-control" id="description" name="description" required 
+                               placeholder="e.g., Grocery shopping, Salary, etc.">
+                        <div class="form-text">Leave category empty for auto-categorization</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="amount" class="form-label">Amount *</label>
+                        <div class="input-group">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" class="form-control" id="amount" name="amount" step="0.01" required 
+                                   placeholder="0.00" min="0">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="category" class="form-label">Category</label>
+                        <select class="form-select" id="category" name="category">
+                            <option value="">Auto-categorize</option>
+                            <option value="Food & Dining">Food & Dining</option>
+                            <option value="Transportation">Transportation</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Utilities">Utilities</option>
+                            <option value="Healthcare">Healthcare</option>
+                            <option value="Rent">Rent</option>
+                            <option value="Insurance">Insurance</option>
+                            <option value="Education">Education</option>
+                            <option value="Salary">Salary</option>
+                            <option value="Investment">Investment</option>
+                            <option value="Gifts">Gifts</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="type" class="form-label">Type *</label>
+                        <select class="form-select" id="type" name="type" required>
+                            <option value="expense">Expense</option>
+                            <option value="income">Income</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="date" class="form-label">Date *</label>
+                        <input type="date" class="form-control" id="date" name="date" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> Add Transaction
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Set default date to today
+document.getElementById('date').value = new Date().toISOString().split('T')[0];
+
+// Form validation and submission
+document.getElementById('transactionForm').addEventListener('submit', function(e) {
+    const amount = document.getElementById('amount').value;
+    const description = document.getElementById('description').value;
+    
+    if (!amount || amount <= 0) {
+        e.preventDefault();
+        alert('Please enter a valid amount greater than 0.');
+        return;
+    }
+    
+    if (!description.trim()) {
+        e.preventDefault();
+        alert('Please enter a description for the transaction.');
+        return;
+    }
+    
+    // Show loading state
+    const submitBtn = this.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Adding...';
+    submitBtn.disabled = true;
+});
+
+// Auto-categorization preview
+document.getElementById('description').addEventListener('input', function() {
+    const description = this.value.toLowerCase();
+    const categorySelect = document.getElementById('category');
+    
+    // Simple auto-categorization logic (matches the backend)
+    const categories = {
+        'Food & Dining': ['restaurant', 'food', 'dining', 'meal', 'lunch', 'dinner', 'breakfast', 'cafe', 'pizza', 'burger'],
+        'Transportation': ['uber', 'lyft', 'taxi', 'gas', 'fuel', 'parking', 'metro', 'bus', 'train', 'transport'],
+        'Shopping': ['amazon', 'walmart', 'target', 'mall', 'store', 'shop', 'purchase', 'buy'],
+        'Entertainment': ['movie', 'theater', 'concert', 'show', 'game', 'entertainment', 'fun'],
+        'Healthcare': ['doctor', 'hospital', 'pharmacy', 'medical', 'health', 'dental', 'vision'],
+        'Utilities': ['electricity', 'water', 'gas', 'internet', 'phone', 'utility', 'bill'],
+        'Rent': ['rent', 'lease', 'apartment', 'house', 'accommodation'],
+        'Insurance': ['insurance', 'premium', 'coverage'],
+        'Education': ['school', 'college', 'university', 'course', 'education', 'tuition'],
+        'Salary': ['salary', 'income', 'paycheck', 'wage', 'earnings'],
+        'Investment': ['investment', 'stock', 'bond', 'mutual fund', 'dividend'],
+        'Gifts': ['gift', 'donation', 'charity', 'present']
+    };
+    
+    for (const [category, keywords] of Object.entries(categories)) {
+        for (const keyword of keywords) {
+            if (description.includes(keyword)) {
+                categorySelect.value = category;
+                return;
+            }
+        }
+    }
+    
+    // If no match found and category is empty, set to "Other"
+    if (categorySelect.value === '') {
+        categorySelect.value = 'Other';
+    }
+});
+
+// Initialize charts when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Dashboard JavaScript loaded');
+    console.log('Chart.js available:', typeof Chart !== 'undefined');
+
+    // Spending Trends Chart
+    const spendingCtx = document.getElementById('spendingTrendsChart');
+    if (spendingCtx) {
+        console.log('Spending Trends Canvas:', spendingCtx);
+        console.log('Spending Trends dataset:', spendingCtx.dataset);
+        
+        try {
+            const trendsData = JSON.parse(spendingCtx.dataset.trends || '{"labels": [], "income": [], "expenses": []}');
+            console.log('Trends Data:', trendsData);
+            
+            if (trendsData.labels && trendsData.labels.length > 0) {
+                new Chart(spendingCtx, {
+                    type: 'line',
+                    data: {
+                        labels: trendsData.labels,
+                        datasets: [{
+                            label: 'Income',
+                            data: trendsData.income,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            tension: 0.4
+                        }, {
+                            label: 'Expenses',
+                            data: trendsData.expenses,
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(value) {
+                                        return '₹' + value.toLocaleString();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+                console.log('Spending Trends Chart created successfully');
+            } else {
+                console.log('No trends data available, showing fallback');
+                // Show fallback message
+                spendingCtx.style.display = 'none';
+                const noDataDiv = document.createElement('div');
+                noDataDiv.className = 'text-center text-muted py-4';
+                noDataDiv.innerHTML = '<i class="bi bi-graph-up fs-1"></i><br><p>No spending trends data available</p>';
+                spendingCtx.parentNode.appendChild(noDataDiv);
+            }
+        } catch (error) {
+            console.error('Error creating Spending Trends Chart:', error);
+        }
+    }
+
+    // Category Chart
+    const categoryCtx = document.getElementById('categoryChart');
+    if (categoryCtx) {
+        console.log('Category Canvas:', categoryCtx);
+        console.log('Category dataset:', categoryCtx.dataset);
+        
+        try {
+            const categoryData = JSON.parse(categoryCtx.dataset.categories || '{"labels": [], "values": []}');
+            console.log('Category Data:', categoryData);
+            
+            if (categoryData.labels && categoryData.labels.length > 0) {
+                new Chart(categoryCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: categoryData.labels,
+                        datasets: [{
+                            data: categoryData.values,
+                            backgroundColor: [
+                                '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
+                                '#06b6d4', '#84cc16', '#f97316', '#ec4899', '#6366f1'
+                            ],
+                            borderWidth: 2,
+                            borderColor: '#fff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                            }
+                        }
+                    }
+                });
+                console.log('Category Chart created successfully');
+            } else {
+                console.log('No category data available, showing fallback');
+                // Show fallback message
+                categoryCtx.style.display = 'none';
+                const noDataDiv = document.createElement('div');
+                noDataDiv.className = 'text-center text-muted py-4';
+                noDataDiv.innerHTML = '<i class="bi bi-pie-chart fs-1"></i><br><p>No expense categories available</p>';
+                categoryCtx.parentNode.appendChild(noDataDiv);
+            }
+        } catch (error) {
+            console.error('Error creating Category Chart:', error);
+        }
+    }
+
+    // Initialize Dashboard Calendar
+    initializeDashboardCalendar();
+    
+    // Load upcoming bills
+    loadUpcomingBills();
+});
+
+// Dashboard Calendar Initialization
+function initializeDashboardCalendar() {
+    const calendarEl = document.getElementById('dashboardCalendar');
+    if (!calendarEl) {
+        console.log('Dashboard calendar element not found');
+        return;
+    }
+
+    // Load FullCalendar if not already loaded
+    if (typeof FullCalendar === 'undefined') {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = 'https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.css';
+        document.head.appendChild(link);
+
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js';
+        script.onload = function() {
+            createDashboardCalendar();
+        };
+        document.head.appendChild(script);
+    } else {
+        createDashboardCalendar();
+    }
+}
+
+function createDashboardCalendar() {
+    const calendarEl = document.getElementById('dashboardCalendar');
+    if (!calendarEl) return;
+
+    const calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        height: 350,
+        headerToolbar: {
+            left: 'prev,next',
+            center: 'title',
+            right: 'dayGridMonth'
+        },
+        events: async function(fetchInfo, successCallback, failureCallback) {
+            try {
+                const resp = await fetch('/calendar/events', {
+                    headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+                });
+                if (resp.ok) {
+                    const data = await resp.json();
+                    successCallback(data.events);
+                } else {
+                    failureCallback('Failed to load events');
+                }
+            } catch (err) {
+                console.error('Error loading calendar events:', err);
+                failureCallback(err);
+            }
+        },
+        eventClick: function(info) {
+            const event = info.event;
+            let message = `${event.title}\n`;
+            if (event.extendedProps.description) {
+                message += `\nDescription: ${event.extendedProps.description}`;
+            }
+            if (event.extendedProps.type) {
+                message += `\nType: ${event.extendedProps.type}`;
+            }
+            alert(message);
+        },
+        eventColor: '#3788d8',
+        eventDisplay: 'block',
+        dayMaxEvents: 3,
+        moreLinkClick: 'popover'
+    });
+    
+    calendar.render();
+    console.log('Dashboard calendar initialized');
+}
+
+// Load upcoming bills
+async function loadUpcomingBills() {
+    const billsContainer = document.getElementById('upcomingBills');
+    if (!billsContainer) return;
+
+    try {
+        const response = await fetch('/api/bills/upcoming', {
+            headers: {
+                'Authorization': 'Bearer ' + localStorage.getItem('token')
+            }
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+            displayUpcomingBills(data.upcoming_bills, billsContainer);
+        } else {
+            throw new Error('Failed to load bills');
+        }
+    } catch (error) {
+        console.error('Error loading upcoming bills:', error);
+        billsContainer.innerHTML = `
+            <div class="text-center text-muted">
+                <i class="bi bi-exclamation-triangle fs-1"></i>
+                <p class="mt-2">Failed to load bills</p>
+            </div>
+        `;
+    }
+}
+
+function displayUpcomingBills(bills, container) {
+    if (!bills || bills.length === 0) {
+        container.innerHTML = `
+            <div class="text-center text-muted">
+                <i class="bi bi-check-circle fs-1"></i>
+                <p class="mt-2">No upcoming bills</p>
+            </div>
+        `;
+        return;
+    }
+
+    const billsHtml = bills.slice(0, 5).map(bill => {
+        const urgencyClass = bill.days_until_due <= 1 ? 'text-danger' : 
+                           bill.days_until_due <= 3 ? 'text-warning' : 'text-muted';
+        const urgencyIcon = bill.days_until_due <= 1 ? 'bi-exclamation-triangle-fill' : 
+                           bill.days_until_due <= 3 ? 'bi-exclamation-circle' : 'bi-calendar';
+        
+        return `
+            <div class="d-flex justify-content-between align-items-center mb-3 p-2 border rounded">
+                <div class="flex-grow-1">
+                    <div class="fw-bold">${bill.name}</div>
+                    <div class="small text-muted">${bill.category}</div>
+                    <div class="small ${urgencyClass}">
+                        <i class="bi ${urgencyIcon}"></i>
+                        ${bill.days_until_due === 0 ? 'Due today' : 
+                          bill.days_until_due < 0 ? `${Math.abs(bill.days_until_due)} days overdue` :
+                          `${bill.days_until_due} days left`}
+                    </div>
+                </div>
+                <div class="text-end">
+                    <div class="fw-bold">₹${bill.amount.toLocaleString()}</div>
+                    <div class="small text-muted">${bill.frequency}</div>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    container.innerHTML = billsHtml;
+}
+
+// Refresh bills function
+function refreshBills() {
+    const billsContainer = document.getElementById('upcomingBills');
+    if (billsContainer) {
+        billsContainer.innerHTML = `
+            <div class="text-center">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        `;
+        loadUpcomingBills();
+    }
+}
+</script>
+{% endblock %} 

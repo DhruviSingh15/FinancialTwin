@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+
+{% block title %}Budgets - Financial Twin{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0"><i class="bi bi-piggy-bank"></i> Budget Management</h1>
+            <p class="text-muted">Track your spending against monthly budgets</p>
+        </div>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addBudgetModal">
+            <i class="bi bi-plus-circle"></i> Add Budget
+        </button>
+    </div>
+
+    <!-- Month Selector -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <form method="GET" class="d-flex gap-2">
+                <input type="month" class="form-control" name="month" value="{{ selected_month }}" onchange="this.form.submit()">
+                <button type="submit" class="btn btn-outline-secondary">View Month</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Total Budget</h6>
+                            <h4 class="mb-0">{{ currency_symbol }}{{ "%.0f"|format(summary.total_budget) }}</h4>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-currency-rupee fs-1"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Total Spent</h6>
+                            <h4 class="mb-0">{{ currency_symbol }}{{ "%.0f"|format(summary.total_spent) }}</h4>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-cart-check fs-1"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Remaining</h6>
+                            <h4 class="mb-0">{{ currency_symbol }}{{ "%.0f"|format(summary.remaining) }}</h4>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-wallet2 fs-1"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">Progress</h6>
+                            <h4 class="mb-0">{{ "%.1f"|format(summary.progress_percentage) }}%</h4>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-pie-chart fs-1"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overall Progress Bar -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title">Overall Budget Progress</h5>
+            <div class="progress mb-2" style="height: 25px;">
+                <div class="progress-bar {% if summary.progress_percentage > 100 %}bg-danger{% elif summary.progress_percentage > 80 %}bg-warning{% else %}bg-success{% endif %}" 
+                     role="progressbar" 
+                     style="width: {{ min(summary.progress_percentage, 100) }}%"
+                     aria-valuenow="{{ summary.progress_percentage }}" 
+                     aria-valuemin="0" 
+                     aria-valuemax="100">
+                    {{ "%.1f"|format(summary.progress_percentage) }}%
+                </div>
+            </div>
+            <small class="text-muted">
+                {{ currency_symbol }}{{ "%.0f"|format(summary.total_spent) }} spent out of {{ currency_symbol }}{{ "%.0f"|format(summary.total_budget) }} budget
+                {% if summary.remaining < 0 %}
+                    <span class="text-danger">({{ currency_symbol }}{{ "%.0f"|format(abs(summary.remaining)) }} over budget)</span>
+                {% endif %}
+            </small>
+        </div>
+    </div>
+
+    <!-- Budget Categories -->
+    <div class="row">
+        {% if budgets %}
+            {% for budget in budgets %}
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <h6 class="card-title mb-1">{{ budget.category }}</h6>
+                                <small class="text-muted">{{ budget.description or 'No description' }}</small>
+                            </div>
+                            <span class="badge {% if budget.progress_percentage > 100 %}bg-danger{% elif budget.progress_percentage > 80 %}bg-warning{% else %}bg-success{% endif %}">
+                                {{ "%.1f"|format(budget.progress_percentage) }}%
+                            </span>
+                        </div>
+                        
+                        <div class="progress mb-3" style="height: 8px;">
+                            <div class="progress-bar {% if budget.progress_percentage > 100 %}bg-danger{% elif budget.progress_percentage > 80 %}bg-warning{% else %}bg-success{% endif %}" 
+                                 role="progressbar" 
+                                 style="width: {{ min(budget.progress_percentage, 100) }}%">
+                            </div>
+                        </div>
+                        
+                        <div class="row text-center">
+                            <div class="col-4">
+                                <small class="text-muted d-block">Budget</small>
+                                <strong>{{ currency_symbol }}{{ "%.0f"|format(budget.amount) }}</strong>
+                            </div>
+                            <div class="col-4">
+                                <small class="text-muted d-block">Spent</small>
+                                <strong>{{ currency_symbol }}{{ "%.0f"|format(budget.spent) }}</strong>
+                            </div>
+                            <div class="col-4">
+                                <small class="text-muted d-block">Remaining</small>
+                                <strong class="{% if budget.remaining < 0 %}text-danger{% endif %}">
+                                    {{ currency_symbol }}{{ "%.0f"|format(budget.remaining) }}
+                                </strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <i class="bi bi-piggy-bank fs-1 text-muted mb-3"></i>
+                        <h5>No budgets set for {{ selected_month }}</h5>
+                        <p class="text-muted">Create your first budget to start tracking your spending</p>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addBudgetModal">
+                            <i class="bi bi-plus-circle"></i> Add Your First Budget
+                        </button>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Add Budget Modal -->
+<div class="modal fade" id="addBudgetModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Add Budget</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('add_budget_web') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="category" class="form-label">Category *</label>
+                        <select class="form-select" id="category" name="category" required>
+                            <option value="">Select Category</option>
+                            <option value="Food & Dining">Food & Dining</option>
+                            <option value="Transportation">Transportation</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Utilities">Utilities</option>
+                            <option value="Healthcare">Healthcare</option>
+                            <option value="Rent">Rent</option>
+                            <option value="Insurance">Insurance</option>
+                            <option value="Education">Education</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="amount" class="form-label">Budget Amount *</label>
+                        <div class="input-group">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" class="form-control" id="amount" name="amount" step="1000" required 
+                                   placeholder="0" min="0">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="month" class="form-label">Month *</label>
+                        <input type="month" class="form-control" id="month" name="month" required 
+                               value="{{ selected_month }}">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea class="form-control" id="description" name="description" rows="3" 
+                                  placeholder="Optional description for this budget"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> Add Budget
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Form validation
+document.querySelector('form[action="{{ url_for("add_budget_web") }}"]').addEventListener('submit', function(e) {
+    const amount = document.getElementById('amount').value;
+    const category = document.getElementById('category').value;
+    
+    if (!amount || amount <= 0) {
+        e.preventDefault();
+        alert('Please enter a valid budget amount greater than 0.');
+        return;
+    }
+    
+    if (!category) {
+        e.preventDefault();
+        alert('Please select a category for the budget.');
+        return;
+    }
+    
+    // Show loading state
+    const submitBtn = this.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Adding...';
+    submitBtn.disabled = true;
+});
+</script>
+{% endblock %} 

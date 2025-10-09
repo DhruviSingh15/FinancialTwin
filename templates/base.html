@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Financial Twin{% endblock %}</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    {% if session.get('user_id') %}
+    <!-- Navigation for authenticated users -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm border-bottom">
+        <div class="container-fluid">
+            <a class="navbar-brand text-primary fw-bold" href="{{ url_for('dashboard_page') }}">
+                <i class="bi bi-graph-up"></i> Financial Twin
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('dashboard_page') }}">
+                            <i class="bi bi-house"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('transactions_page') }}">
+                            <i class="bi bi-credit-card"></i> Transactions
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('goals_page') }}">
+                            <i class="bi bi-target"></i> Goals
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('budgets_page') }}">
+                            <i class="bi bi-pie-chart"></i> Budgets
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('reports_page') }}">
+                            <i class="bi bi-file-text"></i> Reports
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('calendar_page') }}">
+                            <i class="bi bi-calendar-event"></i> Calendar
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('receipts_page') }}">
+                            <i class="bi bi-receipt"></i> Receipts
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('tax_summary_page') }}">
+                            <i class="bi bi-receipt-cutoff"></i> Tax Summary
+                        </a>
+                    </li>
+                </ul>
+                
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle"></i> {{ session.get('username', 'User') }}
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="{{ url_for('profile_page') }}">
+                                <i class="bi bi-person"></i> Profile
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{{ url_for('logout') }}">
+                                <i class="bi bi-box-arrow-right"></i> Logout
+                            </a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="container mt-3">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Main Content -->
+    <main class="{% if session.get('user_id') %}container-fluid mt-4{% else %}container mt-5{% endif %}">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-light text-center text-muted py-4 mt-5">
+        <div class="container">
+            <p>&copy; 2024 Financial Twin. Your digital financial life management platform.</p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    
+    {% block extra_js %}{% endblock %}
+    <style>
+        :root {
+            --ft-primary: #3A8DFF;
+            --ft-accent: #5EE6B0;
+            --ft-success: #00C48C;
+            --ft-warning: #FFD166;
+            --ft-danger: #FF5C5C;
+            --ft-bg: #F4F8FB;
+            --ft-card-bg: #FFFFFF;
+            --ft-navbar-bg: linear-gradient(90deg, #e0eafc 0%, #cfdef3 100%);
+            --ft-text: #3566a6;
+            --ft-muted: #6C7A89;
+            --ft-border: #CFD8DC;
+        }
+        body, .text-dark, .navbar, .nav-link, .form-label, .form-control, .form-select, .card-title, .h3, .h4, .h5, .h6, .table, .modal-content {
+            color: var(--ft-text) !important;
+        }
+        .text-muted, .form-text, .small, .text-secondary {
+            color: var(--ft-muted) !important;
+        }
+        .border, .table, .form-control, .form-select, .modal-content, .card {
+            border-color: var(--ft-border) !important;
+        }
+        .btn, .btn-primary, .btn-outline-primary {
+            color: #fff !important;
+        }
+        .btn-outline-primary {
+            color: var(--ft-primary) !important;
+            background: transparent !important;
+        }
+        .btn-outline-primary:hover, .btn-outline-primary:focus {
+            color: #fff !important;
+        }
+        a, a:visited {
+            color: var(--ft-primary);
+        }
+        a:hover, a:focus {
+            color: var(--ft-accent);
+        }
+        .dropdown-menu {
+            color: var(--ft-text);
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: var(--ft-primary);
+            box-shadow: 0 0 0 0.2rem rgba(58, 141, 255, 0.08);
+        }
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: linear-gradient(135deg, #f4f8fb 0%, #e0eafc 100%);
+            color: var(--ft-text);
+            transition: background 0.3s, color 0.3s;
+        }
+        h1, h2, h3, h4, h5, h6, .navbar-brand {
+            font-family: 'Inter', system-ui, sans-serif;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        .navbar {
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+        .navbar {
+            background: var(--ft-navbar-bg) !important;
+            border-bottom: 1px solid #e3e6f0;
+        }
+        .navbar-brand {
+            color: var(--ft-primary) !important;
+            letter-spacing: 1px;
+        }
+        .nav-link.active, .nav-link:focus, .nav-link:hover {
+            color: var(--ft-accent) !important;
+            background: #e0eafc !important;
+            border-radius: 0.5rem;
+            transition: background 0.2s, color 0.2s;
+        }
+        .card, .modal-content {
+            border-radius: 1rem !important;
+            box-shadow: 0 2px 12px rgba(58, 141, 255, 0.07);
+            background: var(--ft-card-bg);
+            border: none;
+        }
+        .table {
+            background: var(--ft-card-bg);
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+        .btn-primary {
+            background: var(--ft-primary);
+            border-color: var(--ft-primary);
+            border-radius: 2rem;
+            transition: background 0.2s, box-shadow 0.2s;
+        }
+        .btn-primary:hover, .btn-primary:focus {
+            background: var(--ft-accent);
+            border-color: var(--ft-accent);
+            box-shadow: 0 0 0 0.2rem rgba(94, 230, 176, 0.15);
+        }
+        .form-control, .form-select {
+            border-radius: 0.5rem;
+        }
+        .shadow-sm {
+            box-shadow: 0 2px 8px rgba(58, 141, 255, 0.05) !important;
+        }
+        .badge.bg-primary {
+            background: var(--ft-primary) !important;
+        }
+        .badge.bg-success {
+            background: var(--ft-success) !important;
+        }
+        .badge.bg-danger {
+            background: var(--ft-danger) !important;
+        }
+        .badge.bg-warning {
+            background: var(--ft-warning) !important;
+            color: #fff !important;
+        }
+        .badge.bg-info {
+            background: var(--ft-accent) !important;
+        }
+        .progress-bar {
+            background: var(--ft-primary) !important;
+        }
+        .table-hover tbody tr:hover {
+            background: #e0eafc;
+            transition: background 0.2s;
+        }
+        .alert-primary {
+            background: #e0eafc;
+            color: var(--ft-primary);
+            border: none;
+        }
+        #chatbot-btn {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            z-index: 2000;
+            background: var(--gradient-primary);
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            width: 64px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            box-shadow: 0 4px 16px rgba(58, 141, 255, 0.18);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        #chatbot-btn:hover {
+            background: var(--ft-accent);
+        }
+        #chatbot-widget {
+            position: fixed;
+            bottom: 6.5rem;
+            right: 2rem;
+            width: 340px;
+            max-width: 95vw;
+            background: #fff;
+            border-radius: 1.25rem;
+            box-shadow: 0 8px 32px rgba(58, 141, 255, 0.18);
+            z-index: 2100;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        #chatbot-header {
+            background: var(--gradient-primary);
+            color: #fff;
+            padding: 1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        #chatbot-messages {
+            padding: 1rem;
+            height: 260px;
+            overflow-y: auto;
+            background: #f4f8fb;
+            font-size: 1em;
+        }
+        #chatbot-input-row {
+            display: flex;
+            border-top: 1px solid #e0eafc;
+            background: #f4f8fb;
+            padding: 0.5rem;
+        }
+        #chatbot-input {
+            flex: 1;
+            border: none;
+            border-radius: 1rem;
+            padding: 0.5rem 1rem;
+            font-size: 1em;
+            margin-right: 0.5rem;
+            background: #fff;
+        }
+        #chatbot-send {
+            background: var(--ft-primary);
+            color: #fff;
+            border: none;
+            border-radius: 1rem;
+            padding: 0.5rem 1.2rem;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+        #chatbot-send:hover {
+            background: var(--ft-accent);
+        }
+        .chatbot-user {
+            color: var(--ft-primary);
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+        .chatbot-ai {
+            color: var(--ft-accent);
+            margin-bottom: 1rem;
+        }
+    </style>
+    <button id="chatbot-btn" title="Ask AI Assistant"><i class="bi bi-robot"></i></button>
+    <div id="chatbot-widget">
+        <div id="chatbot-header">
+            <span><i class="bi bi-robot"></i> AI Assistant</span>
+            <button class="btn btn-sm btn-light" onclick="document.getElementById('chatbot-widget').style.display='none';"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div id="chatbot-messages"></div>
+        <div id="chatbot-input-row">
+            <input id="chatbot-input" type="text" placeholder="Ask me anything..." autocomplete="off" />
+            <button id="chatbot-send">Send</button>
+        </div>
+    </div>
+    <script>
+    const chatbotBtn = document.getElementById('chatbot-btn');
+    const chatbotWidget = document.getElementById('chatbot-widget');
+    const chatbotMessages = document.getElementById('chatbot-messages');
+    const chatbotInput = document.getElementById('chatbot-input');
+    const chatbotSend = document.getElementById('chatbot-send');
+    chatbotBtn.onclick = () => {
+        chatbotWidget.style.display = chatbotWidget.style.display === 'flex' ? 'none' : 'flex';
+        chatbotWidget.style.flexDirection = 'column';
+        chatbotInput.focus();
+    };
+    chatbotSend.onclick = sendChatbotMessage;
+    chatbotInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') sendChatbotMessage();
+    });
+    function appendMessage(text, sender) {
+        const div = document.createElement('div');
+        div.className = sender === 'user' ? 'chatbot-user' : 'chatbot-ai';
+        div.textContent = text;
+        chatbotMessages.appendChild(div);
+        chatbotMessages.scrollTop = chatbotMessages.scrollHeight;
+    }
+    function sendChatbotMessage() {
+        const msg = chatbotInput.value.trim();
+        if (!msg) return;
+        appendMessage(msg, 'user');
+        chatbotInput.value = '';
+        appendMessage('...', 'ai');
+        fetch('/api/chatbot', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: msg })
+        })
+        .then(res => res.json())
+        .then(data => {
+            chatbotMessages.lastChild.textContent = data.response;
+        })
+        .catch(() => {
+            chatbotMessages.lastChild.textContent = 'AI error. Please try again.';
+        });
+    }
+    </script>
+</body>
+</html> 

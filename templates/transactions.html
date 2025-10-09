@@ -1,0 +1,437 @@
+{% extends "base.html" %}
+
+{% block title %}Transactions - Financial Twin{% endblock %}
+
+{% block content %}
+<style>
+.gradient-header {
+    background: var(--gradient-primary);
+    color: #fff;
+    border-radius: 1.25rem 1.25rem 0 0;
+}
+.rounded-table {
+    border-radius: 1rem;
+    overflow: hidden;
+}
+.transaction-row {
+    transition: background 0.2s;
+}
+.transaction-row:hover {
+    background: #e0eafc;
+}
+.modal-rounded {
+    border-radius: 1.25rem;
+}
+.modal-header-gradient {
+    background: var(--gradient-primary);
+    color: #fff;
+    border-radius: 1.25rem 1.25rem 0 0;
+}
+.modal-footer-rounded {
+    border-radius: 0 0 1.25rem 1.25rem;
+}
+.empty-state-card {
+    background: var(--gradient-primary);
+    color: #fff;
+    border-radius: 1.25rem;
+    max-width: 500px;
+    margin: 2rem auto;
+    box-shadow: var(--shadow-lg);
+}
+.empty-state-card p {
+    color: #e0eafc;
+}
+.input-rounded {
+    border-radius: 0.75rem !important;
+}
+</style>
+<!-- Page Header -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-0 text-gradient">Transaction History</h1>
+        <p class="text-muted">View and manage all your financial transactions.</p>
+    </div>
+    <div>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addTransactionModal">
+            <i class="bi bi-plus-circle"></i> Add Transaction
+        </button>
+        <a href="/export/transactions" class="btn btn-outline-success">
+            <i class="bi bi-download"></i> Export as CSV
+        </a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-3">
+                <label for="category" class="form-label">Category</label>
+                <select class="form-select" id="category" name="category">
+                    <option value="">All Categories</option>
+                    <option value="Food & Dining">Food & Dining</option>
+                    <option value="Transportation">Transportation</option>
+                    <option value="Shopping">Shopping</option>
+                    <option value="Entertainment">Entertainment</option>
+                    <option value="Utilities">Utilities</option>
+                    <option value="Healthcare">Healthcare</option>
+                    <option value="Rent">Rent</option>
+                    <option value="Insurance">Insurance</option>
+                    <option value="Education">Education</option>
+                    <option value="Salary">Salary</option>
+                    <option value="Investment">Investment</option>
+                    <option value="Gifts">Gifts</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="type" class="form-label">Type</label>
+                <select class="form-select" id="type" name="type">
+                    <option value="">All Types</option>
+                    <option value="income">Income</option>
+                    <option value="expense">Expense</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="start_date" class="form-label">From Date</label>
+                <input type="date" class="form-control" id="start_date" name="start_date">
+            </div>
+            <div class="col-md-2">
+                <label for="end_date" class="form-label">To Date</label>
+                <input type="date" class="form-control" id="end_date" name="end_date">
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-outline-primary me-2">
+                    <i class="bi bi-search"></i> Filter
+                </button>
+                <a href="{{ url_for('transactions_page') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-clockwise"></i> Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title text-success">Total Income</h5>
+                <h3 class="text-success">{{ currency_symbol }}{{ "{:,.0f}".format(summary.total_income) }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title text-danger">Total Expenses</h5>
+                <h3 class="text-danger">{{ currency_symbol }}{{ "{:,.0f}".format(summary.total_expenses) }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title text-primary">Net Savings</h5>
+                <h3 class="text-primary">{{ currency_symbol }}{{ "{:,.0f}".format(summary.net_savings) }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title text-info">Total Transactions</h5>
+                <h3 class="text-info">{{ summary.total_count }}</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Transactions Table -->
+<div class="card animate__animated animate__fadeInUp">
+    <div class="card-header gradient-header">
+        <h5 class="mb-0"><i class="bi bi-table"></i> All Transactions</h5>
+    </div>
+    <div class="card-body">
+        {% if transactions %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle rounded-table">
+                    <thead class="gradient-header">
+                        <tr>
+                            <th>Date</th>
+                            <th>Description</th>
+                            <th>Category</th>
+                            <th>Amount</th>
+                            <th>Type</th>
+                            <th>Tax-Deductible</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaction in transactions %}
+                        <tr class="transaction-row">
+                            <td>{{ transaction.date.strftime('%Y-%m-%d') }}</td>
+                            <td>{{ transaction.description }}</td>
+                            <td>
+                                <span class="badge bg-primary px-3 py-2" style="font-size: 1em; border-radius: 1rem;">{{ transaction.category }}</span>
+                            </td>
+                            <td class="fw-bold {{ 'text-success' if transaction.transaction_type == 'income' else 'text-danger' }}">
+                                <i class="bi {{ 'bi-arrow-up-circle' if transaction.transaction_type == 'income' else 'bi-arrow-down-circle' }} me-1"></i>
+                                {% if transaction.transaction_type == 'income' %}+{% else %}-{% endif %}{{ currency_symbol }}{{ '{:,.0f}'.format(transaction.amount) }}
+                            </td>
+                            <td>
+                                <span class="badge {{ 'bg-success' if transaction.transaction_type == 'income' else 'bg-danger' }} px-3 py-2" style="font-size: 1em; border-radius: 1rem;">
+                                    <i class="bi {{ 'bi-cash-coin' if transaction.transaction_type == 'income' else 'bi-cash-stack' }} me-1"></i>
+                                    {{ transaction.transaction_type.title() }}
+                                </span>
+                            </td>
+                            <td>
+                                <input type="checkbox" class="form-check-input tax-deductible-toggle" data-id="{{ transaction.id }}" {% if transaction.is_tax_deductible %}checked{% endif %}>
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary rounded-circle me-1" onclick="editTransaction({{ transaction.id }})" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger rounded-circle" onclick="deleteTransaction({{ transaction.id }})" title="Delete">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            {% if pagination.pages > 1 %}
+            <nav aria-label="Transaction pagination">
+                <ul class="pagination justify-content-center">
+                    {% if pagination.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('transactions_page', page=pagination.prev_num, **request.args) }}">Previous</a>
+                        </li>
+                    {% endif %}
+                    
+                    {% for page_num in pagination.iter_pages() %}
+                        {% if page_num %}
+                            {% if page_num != pagination.page %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('transactions_page', page=page_num, **request.args) }}">{{ page_num }}</a>
+                                </li>
+                            {% else %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ page_num }}</span>
+                                </li>
+                            {% endif %}
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if pagination.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('transactions_page', page=pagination.next_num, **request.args) }}">Next</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        {% else %}
+            <div class="text-center py-5 card empty-state-card">
+                <i class="bi bi-inbox display-1"></i>
+                <h4 class="mt-3">No transactions found</h4>
+                <p class="mb-4">Start by adding your first transaction!</p>
+                <button class="btn btn-light btn-lg" data-bs-toggle="modal" data-bs-target="#addTransactionModal">
+                    <i class="bi bi-plus-circle"></i> Add Transaction
+                </button>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Add Transaction Modal (same as dashboard) -->
+<div class="modal fade animate__animated animate__fadeIn" id="addTransactionModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content modal-rounded">
+            <div class="modal-header modal-header-gradient">
+                <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Add Transaction</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="transactionForm" method="POST" action="{{ url_for('add_transaction_web') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description *</label>
+                        <input type="text" class="form-control input-rounded" id="description" name="description" required 
+                               placeholder="e.g., Grocery shopping, Salary, etc.">
+                        <div class="form-text">Leave category empty for auto-categorization</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="amount" class="form-label">Amount *</label>
+                        <div class="input-group">
+                            <span class="input-group-text">{{ currency_symbol }}</span>
+                            <input type="number" class="form-control input-rounded" id="amount" name="amount" step="0.01" required 
+                                   placeholder="0.00" min="0">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="category" class="form-label">Category</label>
+                        <select class="form-select input-rounded" id="category" name="category">
+                            <option value="">Auto-categorize</option>
+                            <option value="Food & Dining">Food & Dining</option>
+                            <option value="Transportation">Transportation</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Utilities">Utilities</option>
+                            <option value="Healthcare">Healthcare</option>
+                            <option value="Rent">Rent</option>
+                            <option value="Insurance">Insurance</option>
+                            <option value="Education">Education</option>
+                            <option value="Salary">Salary</option>
+                            <option value="Investment">Investment</option>
+                            <option value="Gifts">Gifts</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="type" class="form-label">Type *</label>
+                        <select class="form-select input-rounded" id="type" name="type" required>
+                            <option value="expense">Expense</option>
+                            <option value="income">Income</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="date" class="form-label">Date *</label>
+                        <input type="date" class="form-control input-rounded" id="date" name="date" required>
+                    </div>
+                </div>
+                <div class="modal-footer modal-footer-rounded">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> Add Transaction
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Set default date to today
+document.getElementById('date').value = new Date().toISOString().split('T')[0];
+
+// Set filter values from URL parameters
+document.addEventListener('DOMContentLoaded', function() {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('category')) {
+        document.getElementById('category').value = urlParams.get('category');
+    }
+    if (urlParams.get('type')) {
+        document.getElementById('type').value = urlParams.get('type');
+    }
+    if (urlParams.get('start_date')) {
+        document.getElementById('start_date').value = urlParams.get('start_date');
+    }
+    if (urlParams.get('end_date')) {
+        document.getElementById('end_date').value = urlParams.get('end_date');
+    }
+});
+
+// Form validation and submission
+document.getElementById('transactionForm').addEventListener('submit', function(e) {
+    const amount = document.getElementById('amount').value;
+    const description = document.getElementById('description').value;
+    
+    if (!amount || amount <= 0) {
+        e.preventDefault();
+        alert('Please enter a valid amount greater than 0.');
+        return;
+    }
+    
+    if (!description.trim()) {
+        e.preventDefault();
+        alert('Please enter a description for the transaction.');
+        return;
+    }
+    
+    // Show loading state
+    const submitBtn = this.querySelector('button[type="submit"]');
+    submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Adding...';
+    submitBtn.disabled = true;
+});
+
+// Auto-categorization preview
+document.getElementById('description').addEventListener('input', function() {
+    const description = this.value.toLowerCase();
+    const categorySelect = document.getElementById('category');
+    
+    const categories = {
+        'Food & Dining': ['restaurant', 'food', 'dining', 'meal', 'lunch', 'dinner', 'breakfast', 'cafe', 'pizza', 'burger'],
+        'Transportation': ['uber', 'lyft', 'taxi', 'gas', 'fuel', 'parking', 'metro', 'bus', 'train', 'transport'],
+        'Shopping': ['amazon', 'walmart', 'target', 'mall', 'store', 'shop', 'purchase', 'buy'],
+        'Entertainment': ['movie', 'theater', 'concert', 'show', 'game', 'entertainment', 'fun'],
+        'Healthcare': ['doctor', 'hospital', 'pharmacy', 'medical', 'health', 'dental', 'vision'],
+        'Utilities': ['electricity', 'water', 'gas', 'internet', 'phone', 'utility', 'bill'],
+        'Rent': ['rent', 'lease', 'apartment', 'house', 'accommodation'],
+        'Insurance': ['insurance', 'premium', 'coverage'],
+        'Education': ['school', 'college', 'university', 'course', 'education', 'tuition'],
+        'Salary': ['salary', 'income', 'paycheck', 'wage', 'earnings'],
+        'Investment': ['investment', 'stock', 'bond', 'mutual fund', 'dividend'],
+        'Gifts': ['gift', 'donation', 'charity', 'present']
+    };
+    
+    for (const [category, keywords] of Object.entries(categories)) {
+        for (const keyword of keywords) {
+            if (description.includes(keyword)) {
+                categorySelect.value = category;
+                return;
+            }
+        }
+    }
+    
+    if (categorySelect.value === '') {
+        categorySelect.value = 'Other';
+    }
+});
+
+// Edit transaction function
+function editTransaction(id) {
+    alert('Edit functionality will be implemented soon!');
+}
+
+// Delete transaction function
+function deleteTransaction(id) {
+    if (confirm('Are you sure you want to delete this transaction?')) {
+        // TODO: Implement delete functionality
+        alert('Delete functionality will be implemented soon!');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.tax-deductible-toggle').forEach(function(checkbox) {
+    checkbox.addEventListener('change', function() {
+      const txId = this.getAttribute('data-id');
+      const checked = this.checked;
+      fetch(`/toggle-tax-deductible/${txId}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify({ is_tax_deductible: checked })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (!data.success) {
+          alert('Failed to update tax-deductible status.');
+        }
+      });
+    });
+  });
+});
+</script>
+{% endblock %} 

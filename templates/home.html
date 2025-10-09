@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome to Financial Twin{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row align-items-center">
+        <div class="col-lg-6 mb-4 mb-lg-0">
+            <h1 class="display-4 fw-bold mb-3 text-gradient">Welcome to Financial Twin</h1>
+            <p class="lead mb-4">Your all-in-one digital platform for managing your finances, tracking goals, and gaining actionable insights. Take control of your financial life with ease and confidence!</p>
+            <ul class="list-unstyled mb-4">
+                <li class="mb-2"><i class="bi bi-bar-chart text-primary me-2"></i> Smart Dashboard & Reports</li>
+                <li class="mb-2"><i class="bi bi-repeat text-success me-2"></i> Recurring Transactions & Budgets</li>
+                <li class="mb-2"><i class="bi bi-bell text-warning me-2"></i> Notifications & Alerts</li>
+                <li class="mb-2"><i class="bi bi-cloud-arrow-up text-info me-2"></i> Import/Export (CSV, Excel)</li>
+                <li class="mb-2"><i class="bi bi-moon-stars text-dark me-2"></i> Dark Mode & Mobile Friendly</li>
+                <li class="mb-2"><i class="bi bi-currency-exchange text-secondary me-2"></i> Multi-Currency & Investment Tracking</li>
+                <li class="mb-2"><i class="bi bi-lightbulb text-success me-2"></i> AI Insights & Forecasting</li>
+            </ul>
+            <div class="d-flex gap-3">
+                <a href="{{ url_for('login_page') }}" class="btn btn-primary btn-lg px-4">Login</a>
+                <a href="{{ url_for('register_page') }}" class="btn btn-outline-primary btn-lg px-4">Register</a>
+            </div>
+        </div>
+        <div class="col-lg-6 text-center">
+            <img src="https://cdn.pixabay.com/photo/2017/01/10/19/05/analytics-1972443_1280.png" alt="Financial Twin" class="img-fluid rounded shadow">
+        </div>
+    </div>
+</div>
+{% endblock %} 
